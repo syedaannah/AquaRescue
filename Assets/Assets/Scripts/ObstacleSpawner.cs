@@ -15,7 +15,16 @@ public class ObstacleSpawner : MonoBehaviour
     [Min(1f)] public float initialGraceSeconds = 12f;      // calm start before the first obstacle rolls
     [Range(0.02f, 0.2f)] public float speedUpPerLevel = 0.05f; // each level spawns slightly faster
     [Range(0.3f, 1f)] public float minIntervalMultiplier = 0.55f;
-    [Min(1)] public int maxSimultaneousObstacles = 2;
+
+    [Header("Level Ramp (new)")]
+    [Min(1)] public int obstacleStartLevel = 2;        // levels below this have no obstacles (gentle intro)
+    [Range(0.02f, 0.2f)] public float rampPerLevel = 0.07f;   // spawn interval shrinks this much per level
+    [Range(0.2f, 1f)] public float minIntervalFactor = 0.4f;  // never faster than 40% of the base interval
+    [Min(1)] public int maxEarly = 1;                  // simultaneous obstacles on levels 1-4
+    [Min(1)] public int maxMid = 2;                    // levels 5-7
+    [Min(1)] public int maxLate = 3;                   // levels 8-10
+    [Min(1)] public int midLevelFrom = 5;
+    [Min(1)] public int lateLevelFrom = 8;
 
     [Header("Warning Banner UI")]
     public GameObject warningBannerRoot;
@@ -42,8 +51,21 @@ public class ObstacleSpawner : MonoBehaviour
 
         activeObstacles.Clear();
         timers.Clear();
-        graceTimer = initialGraceSeconds;
+        // Later levels start the first obstacle sooner.
+        graceTimer = Mathf.Max(5f, initialGraceSeconds - CurrentLevelNumber());
         HideWarning();
+    }
+
+    int CurrentLevelNumber()
+    {
+        return LevelManager.Instance != null ? LevelManager.Instance.CurrentIndex + 1 : 1;
+    }
+
+    int MaxSimultaneous(int levelNumber)
+    {
+        if (levelNumber >= lateLevelFrom) return maxLate;
+        if (levelNumber >= midLevelFrom) return maxMid;
+        return maxEarly;
     }
 
     void Update()
@@ -51,16 +73,19 @@ public class ObstacleSpawner : MonoBehaviour
         if (GameManager.Instance == null || !GameManager.Instance.Running) return;
         if (obstacles == null || obstacles.Length == 0) return;
 
+        int levelNumber = CurrentLevelNumber();
+        if (levelNumber < obstacleStartLevel) return;   // no obstacles on the first level(s)
+
         if (graceTimer > 0f)
         {
             graceTimer -= Time.deltaTime;
             return;
         }
 
-        if (activeObstacles.Count >= maxSimultaneousObstacles) return;
+        int maxNow = MaxSimultaneous(levelNumber);
+        if (activeObstacles.Count >= maxNow) return;
 
-        int levelNumber = LevelManager.Instance != null ? LevelManager.Instance.CurrentIndex + 1 : 1;
-        float intervalMult = Mathf.Max(minIntervalMultiplier, 1f - speedUpPerLevel * (levelNumber - 1));
+        float intervalMult = Mathf.Max(minIntervalFactor, 1f - rampPerLevel * (levelNumber - 1));
 
         foreach (var data in obstacles)
         {
@@ -74,7 +99,7 @@ public class ObstacleSpawner : MonoBehaviour
             {
                 timers[data] = data.spawnInterval * intervalMult;
                 Spawn(data);
-                if (activeObstacles.Count >= maxSimultaneousObstacles) break;
+                if (activeObstacles.Count >= maxNow) break;
             }
         }
     }

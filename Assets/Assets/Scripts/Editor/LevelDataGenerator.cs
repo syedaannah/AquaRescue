@@ -41,19 +41,22 @@ public static class LevelDataGenerator
         }
     }
 
-    // Tuned via BalanceSimulator: greedy buyer finishes in ~55-62% (normal player ~60-75%).
+    // Difficulty RISES: a greedy buyer finishes at ~31% of the time limit on level 1 and ~87% on level 10.
+    // Each level also adds a different twist (modifier), and weather/obstacles ramp up with the level number.
+    // Check with Aqua Rescue > Simulate Balance. If a level is off, change only its goalCoins.
     static readonly LevelSpec[] Specs =
     {
-        new LevelSpec("Dry Creek",       2000,  80f, 2, 0.20f,  50, 1.00f, 1.00f, LevelModifier.None,            0.35f, 0.18f),
-        new LevelSpec("Mill Pond",       1850,  85f, 2, 0.25f,  75, 1.15f, 1.10f, LevelModifier.SlowStart,       0.35f, 0.18f),
-        new LevelSpec("Shady Brook",     2600,  85f, 3, 0.30f,  70, 1.25f, 1.20f, LevelModifier.FewPads,         0.35f, 0.18f),
-        new LevelSpec("Stone Weir",      3300,  90f, 3, 0.35f, 100, 1.35f, 1.30f, LevelModifier.ExpensiveWheels, 0.38f, 0.20f),
-        new LevelSpec("Timber Dam",      5000,  90f, 4, 0.60f,  95, 1.50f, 1.45f, LevelModifier.LongDrought,     0.38f, 0.20f),
-        new LevelSpec("Twin Rapids",     6100,  90f, 4, 0.45f, 110, 1.70f, 1.65f, LevelModifier.None,            0.40f, 0.20f),
-        new LevelSpec("Miller's Gorge",  5800,  95f, 4, 0.55f, 130, 1.85f, 1.80f, LevelModifier.SlowStart,       0.40f, 0.20f),
-        new LevelSpec("Sunbaked Valley", 7200,  95f, 4, 0.80f, 140, 2.00f, 2.00f, LevelModifier.LongDrought,     0.40f, 0.22f),
-        new LevelSpec("Iron Floodgate",  8800, 100f, 4, 0.65f, 175, 2.15f, 2.25f, LevelModifier.ExpensiveWheels, 0.40f, 0.22f),
-        new LevelSpec("Aqua Rescue",     9400, 100f, 4, 0.75f, 180, 2.40f, 2.55f, LevelModifier.FewPads,         0.40f, 0.22f),
+        //                 name               goal   time pads weather start  cost  income modifier                      3star 2star
+        new LevelSpec("Dry Creek",       1150,   90f, 2, 0.25f,  50, 1.00f, 1.00f, LevelModifier.None,            0.55f, 0.28f),
+        new LevelSpec("Mill Pond",       1200,   95f, 2, 0.30f,  90, 1.10f, 1.05f, LevelModifier.SlowStart,       0.52f, 0.26f),
+        new LevelSpec("Shady Brook",     3400,  100f, 4, 0.35f,  60, 1.20f, 1.10f, LevelModifier.FewPads,         0.46f, 0.23f),
+        new LevelSpec("Stone Weir",      3750,  100f, 3, 0.40f,  80, 1.30f, 1.20f, LevelModifier.ExpensiveWheels, 0.42f, 0.21f),
+        new LevelSpec("Timber Dam",      8450,  105f, 4, 0.50f,  80, 1.45f, 1.30f, LevelModifier.LongDrought,     0.36f, 0.18f),
+        new LevelSpec("Twin Rapids",    11800,  110f, 4, 0.55f, 100, 1.60f, 1.40f, LevelModifier.None,            0.30f, 0.15f),
+        new LevelSpec("Miller's Gorge",  9100,  110f, 3, 0.60f, 100, 1.80f, 1.55f, LevelModifier.SlowStart,       0.25f, 0.13f),
+        new LevelSpec("Sunbaked Valley",19650,  115f, 4, 0.70f, 110, 2.00f, 1.70f, LevelModifier.LongDrought,     0.20f, 0.10f),
+        new LevelSpec("Iron Floodgate", 21650,  120f, 4, 0.75f, 120, 2.20f, 1.85f, LevelModifier.ExpensiveWheels, 0.16f, 0.08f),
+        new LevelSpec("Aqua Rescue",    26350,  130f, 4, 0.85f, 130, 2.40f, 2.00f, LevelModifier.FewPads,         0.10f, 0.05f),
     };
 
     [MenuItem("Aqua Rescue/Generate 10 Levels")]
