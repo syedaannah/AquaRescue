@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2af66353d94e2147bb16421adca4657, type: 3}
+  m_Name: Level_04
+  m_EditorClassIdentifier: Assembly-CSharp::LevelData
+  levelName: Stone Weir
+  levelModifier: 1
+  modifierDescription: 
+  goalCoins: 3300
+  timeLimit: 90
+  slotCount: 3
+  startingCoins: 100
+  wheelCostMultiplier: 1.35
+  incomeMultiplier: 1.3
+  weatherChance: 0.35
+  threeStarTimeFraction: 0.38
+  twoStarTimeFraction: 0.2

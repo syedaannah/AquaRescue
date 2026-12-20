@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90a05705376b08c4aba9096b86a544d3, type: 3}
+  m_Name: Upgrade_WheelSpeed
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
+  id: wheel_speed
+  displayName: Wheel Speed
+  description: +15% income from every water wheel per level.
+  gemCost: 15
+  gemCostGrowth: 1.5
+  maxLevel: 5
+  effectType: 0
+  valuePerLevel: 0.15

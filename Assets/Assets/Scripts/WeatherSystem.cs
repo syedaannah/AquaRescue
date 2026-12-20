@@ -1,0 +1,238 @@
+using System;
+using UnityEngine;
+
+// Cycles weather between Sun, Cloudy, Rain, and Drought with lighting, sky, cloud, and rain FX.
+public class WeatherSystem : MonoBehaviour
+{
+    public enum WeatherType { Sun, Cloudy, Rain, Drought }
+
+    public GameConfig config;
+    public Light sun;
+    public Camera skyCamera;
+
+    [Header("Sun Light Colors")]
+    public Color clearColor = Color.white;
+    public Color cloudyColor = new Color(0.76f, 0.79f, 0.85f);
+    public Color rainColor = new Color(0.55f, 0.65f, 0.90f);
+    public Color droughtColor = new Color(1f, 0.70f, 0.40f);
+
+    [Header("Sky Background Colors")]
+    public Color sunSkyColor = new Color(0.56f, 0.79f, 0.96f);
+    public Color cloudySkyColor = new Color(0.62f, 0.67f, 0.73f);
+    public Color rainSkyColor = new Color(0.32f, 0.41f, 0.56f);
+    public Color droughtSkyColor = new Color(0.88f, 0.65f, 0.40f);
+
+    [Header("Sun Intensities")]
+    public float sunIntensity = 1.15f;
+    public float cloudyIntensity = 0.82f;
+    public float rainIntensity = 0.65f;
+    public float droughtIntensity = 1.40f;
+
+    [Header("Cloudy Balance")]
+    [Range(0f, 1f)] public float cloudyChance = 0.35f; // share of weather events that become Cloudy
+    public float cloudyMultiplier = 0.85f;
+
+    [Header("Optional Weather FX")]
+    public ParticleSystem rainParticles;
+    public GameObject cloudGroup;
+
+    public WeatherType CurrentWeather { get; private set; } = WeatherType.Sun;
+    public float CurrentMultiplier { get; private set; } = 1f;
+    public string Label { get; private set; } = "Weather: Sun";
+    public event Action<WeatherType> Changed;
+
+    float timer, activeLeft;
+    bool active;
+    bool useLevelWeatherChance;
+    float levelWeatherChance;
+    float modifierDurationMult = 1f;
+    float modifierIntervalMult = 1f;
+    float modifierDroughtBonus = 0f;
+
+    void Start()
+    {
+        if (skyCamera == null) skyCamera = Camera.main;
+        ApplyVisuals(WeatherType.Sun);
+    }
+
+    void Update()
+    {
+        if (!GameManager.Instance.Running) return;
+        if (active)
+        {
+            activeLeft -= Time.deltaTime;
+            if (activeLeft <= 0f) EndEvent();
+        }
+        else
+        {
+            timer += Time.deltaTime;
+            float checkInterval = config.weatherCheckInterval * modifierIntervalMult;
+            if (timer >= checkInterval)
+            {
+                timer = 0f;
+                // Default to 1f (always trigger) when no LevelManager sets a per-level chance.
+                float triggerChance = useLevelWeatherChance ? levelWeatherChance : 1f;
+                if (UnityEngine.Random.value < triggerChance)
+                    BeginEvent(PickNextWeather());
+            }
+        }
+    }
+
+    WeatherType PickNextWeather()
+    {
+        if (UnityEngine.Random.value < cloudyChance) return WeatherType.Cloudy;
+        float effectiveDroughtChance = Mathf.Clamp01(config.droughtChance + modifierDroughtBonus);
+        return UnityEngine.Random.value < effectiveDroughtChance ? WeatherType.Drought : WeatherType.Rain;
+    }
+
+    void BeginEvent(WeatherType next)
+    {
+        active = true;
+        activeLeft = config.weatherDuration * modifierDurationMult;
+        CurrentWeather = next;
+
+        float mult = MultiplierFor(next);
+        CurrentMultiplier = mult;
+        if (EconomyManager.Instance != null) EconomyManager.Instance.IncomeMultiplier = mult;
+
+        ApplyVisuals(next);
+        Label = LabelFor(next, mult);
+        Changed?.Invoke(next);
+
+        if (Feedback.Instance != null)
+        {
+            Feedback.Instance.Flash(LightColorFor(next));
+            Feedback.Instance.Shake();
+        }
+    }
+
+    void EndEvent()
+    {
+        active = false;
+        CurrentWeather = WeatherType.Sun;
+        CurrentMultiplier = 1f;
+        if (EconomyManager.Instance != null) EconomyManager.Instance.IncomeMultiplier = 1f;
+        ApplyVisuals(WeatherType.Sun);
+        Label = "Weather: Sun";
+        Changed?.Invoke(WeatherType.Sun);
+    }
+
+    void ApplyVisuals(WeatherType type)
+    {
+        if (sun != null)
+        {
+            sun.color = LightColorFor(type);
+            sun.intensity = IntensityFor(type);
+        }
+        if (skyCamera != null)
+            skyCamera.backgroundColor = SkyColorFor(type);
+
+        if (cloudGroup != null)
+            cloudGroup.SetActive(type == WeatherType.Cloudy || type == WeatherType.Rain);
+
+        if (rainParticles != null)
+        {
+            if (type == WeatherType.Rain)
+            {
+                if (!rainParticles.isPlaying) rainParticles.Play();
+            }
+            else if (rainParticles.isPlaying)
+            {
+                rainParticles.Stop();
+            }
+        }
+    }
+
+    float MultiplierFor(WeatherType type)
+    {
+        switch (type)
+        {
+            case WeatherType.Cloudy: return cloudyMultiplier;
+            case WeatherType.Rain: return config.rainMultiplier;
+            case WeatherType.Drought: return config.droughtMultiplier;
+            default: return 1f;
+        }
+    }
+
+    Color LightColorFor(WeatherType type)
+    {
+        switch (type)
+        {
+            case WeatherType.Cloudy: return cloudyColor;
+            case WeatherType.Rain: return rainColor;
+            case WeatherType.Drought: return droughtColor;
+            default: return clearColor;
+        }
+    }
+
+    Color SkyColorFor(WeatherType type)
+    {
+        switch (type)
+        {
+            case WeatherType.Cloudy: return cloudySkyColor;
+            case WeatherType.Rain: return rainSkyColor;
+            case WeatherType.Drought: return droughtSkyColor;
+            default: return sunSkyColor;
+        }
+    }
+
+    float IntensityFor(WeatherType type)
+    {
+        switch (type)
+        {
+            case WeatherType.Cloudy: return cloudyIntensity;
+            case WeatherType.Rain: return rainIntensity;
+            case WeatherType.Drought: return droughtIntensity;
+            default: return sunIntensity;
+        }
+    }
+
+    string LabelFor(WeatherType type, float mult)
+    {
+        switch (type)
+        {
+            case WeatherType.Cloudy: return "CLOUDY: x" + mult.ToString("0.##");
+            case WeatherType.Rain: return "RAIN: x" + mult.ToString("0.##");
+            case WeatherType.Drought: return "DROUGHT: x" + mult.ToString("0.##");
+            default: return "Weather: Sun";
+        }
+    }
+
+    // Called by DroughtObstacle so obstacle droughts reuse the weather system's exact multiplier & visuals.
+    public void TriggerDrought(float duration)
+    {
+        BeginEvent(WeatherType.Drought);
+        if (duration > 0f) activeLeft = duration;
+    }
+
+    // Called by LevelManager so harder levels trigger weather events more often.
+    public void SetWeatherChance(float chance)
+    {
+        levelWeatherChance = Mathf.Clamp01(chance);
+        useLevelWeatherChance = true;
+    }
+
+    // Called by LevelManager to apply level modifiers such as LongDrought.
+    public void SetModifier(float durationMult, float intervalMult, float droughtChanceBonus)
+    {
+        modifierDurationMult = Mathf.Max(0.1f, durationMult);
+        modifierIntervalMult = Mathf.Max(0.1f, intervalMult);
+        modifierDroughtBonus = Mathf.Clamp01(droughtChanceBonus);
+    }
+
+    // Guarantees every new level starts with sunny weather and a fresh timer.
+    public void ResetWeather()
+    {
+        timer = 0f;
+        activeLeft = 0f;
+        EndEvent();
+    }
+
+    // Handy viva helper: right-click WeatherSystem header in Play Mode to preview each weather state.
+    [ContextMenu("Test Next Weather")]
+    public void TestNextWeather()
+    {
+        int next = ((int)CurrentWeather + 1) % 4;
+        BeginEvent((WeatherType)next);
+    }
+}
