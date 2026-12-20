@@ -13,8 +13,8 @@ public class WheelSlot : MonoBehaviour
     public float scalePerLevel = 0.12f;
 
     [Header("Label (readability)")]
-    public float labelSizeMultiplier = 0.75f;   // shrinks the floating text so neighbours don't overlap
-    public float staggerHeight = 0.8f;          // every second pad's label sits this much higher
+    public float labelSizeMultiplier = 0.6f;    // shrinks the floating text so neighbours don't overlap
+    public float staggerHeight = 0f;            // set above 0 only if you want alternate labels raised
     public Color shadowColor = new Color(0f, 0f, 0f, 0.85f);
     public Vector3 shadowOffset = new Vector3(0.03f, -0.03f, 0.02f);
 
