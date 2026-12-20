@@ -12,6 +12,12 @@ public class WheelSlot : MonoBehaviour
     public float scaleBase = 0.7f;
     public float scalePerLevel = 0.12f;
 
+    [Header("Label (readability)")]
+    public float labelSizeMultiplier = 0.75f;   // shrinks the floating text so neighbours don't overlap
+    public float staggerHeight = 0.8f;          // every second pad's label sits this much higher
+    public Color shadowColor = new Color(0f, 0f, 0f, 0.85f);
+    public Vector3 shadowOffset = new Vector3(0.03f, -0.03f, 0.02f);
+
     [Header("Wheel Evolutions (optional, sorted by unlockWheelLevel)")]
     public EvolutionData[] evolutions;
 
@@ -23,6 +29,9 @@ public class WheelSlot : MonoBehaviour
 
     string obstacleDisabledTag;
 
+    TextMesh labelShadow;       // dark copy behind the label, keeps it readable on grass and water
+    Vector3 labelBaseLocalPos;
+
     GameObject spawnedVisual;
     WheelVisual spawnedWheelVisual;
     Camera cam;
@@ -30,6 +39,7 @@ public class WheelSlot : MonoBehaviour
     void Start()
     {
         cam = Camera.main;
+        SetupLabel();
         EconomyManager.Instance.Changed += Refresh;
         Refresh();
     }
@@ -49,7 +59,37 @@ public class WheelSlot : MonoBehaviour
 
     void LateUpdate()
     {
-        if (cam != null) label.transform.rotation = cam.transform.rotation;
+        if (cam == null) return;
+        // Face the camera, and lift every second pad's label so neighbouring labels don't overlap.
+        label.transform.rotation = cam.transform.rotation;
+        label.transform.localPosition = labelBaseLocalPos + Vector3.up * staggerHeight * (SlotIndex % 2);
+    }
+
+    // Makes the label smaller and adds a dark shadow copy behind it.
+    void SetupLabel()
+    {
+        label.characterSize *= labelSizeMultiplier;
+        labelBaseLocalPos = label.transform.localPosition;
+
+        var go = new GameObject("LabelShadow");
+        go.transform.SetParent(label.transform, false);
+        go.transform.localPosition = shadowOffset;
+        labelShadow = go.AddComponent<TextMesh>();
+        labelShadow.font = label.font;
+        labelShadow.fontSize = label.fontSize;
+        labelShadow.characterSize = label.characterSize;
+        labelShadow.anchor = label.anchor;
+        labelShadow.alignment = label.alignment;
+        labelShadow.color = shadowColor;
+        go.GetComponent<MeshRenderer>().sharedMaterial = label.GetComponent<MeshRenderer>().sharedMaterial;
+    }
+
+    // One place that sets the label text and colour (and keeps the shadow in sync).
+    void SetLabel(string text, Color color)
+    {
+        label.text = text;
+        label.color = color;
+        if (labelShadow != null) labelShadow.text = text;
     }
 
     public void SetLevel(int newLevel)
@@ -163,23 +203,22 @@ public class WheelSlot : MonoBehaviour
         if (IsDisabledByObstacle)
         {
             string tag = string.IsNullOrEmpty(obstacleDisabledTag) ? "BLOCKED" : obstacleDisabledTag;
-            label.text = "[" + tag + "]\nIncome paused";
-            label.color = new Color(1f, 0.45f, 0.35f);
+            SetLabel("[" + tag + "]\nIncome paused", new Color(1f, 0.45f, 0.35f));
             return;
         }
-        string evoPrefix = CurrentEvolution != null ? CurrentEvolution.evolutionName + " · " : "";
+        // Evolution name gets its own line so each line stays short.
+        string evoLine = CurrentEvolution != null ? CurrentEvolution.evolutionName + "\n" : "";
         double income = config.IncomeAt(Level) * EvolutionIncomeMultiplier;
 
         if (Level >= config.maxLevel)
         {
-            label.text = evoPrefix + "Lv " + Level + " MAX\n+" + BigNumber.Format(income) + "/s";
-            label.color = Color.yellow;
+            SetLabel(evoLine + "Lv " + Level + " MAX\n+" + BigNumber.Format(income) + "/s", Color.yellow);
             return;
         }
         double cost = config.UpgradeCost(Level, SlotIndex);
-        label.text = Level == 0
+        string text = Level == 0
             ? "BUY WHEEL\n" + BigNumber.Format(cost)
-            : evoPrefix + "Lv " + Level + "  +" + BigNumber.Format(income) + "/s\nUpgrade " + BigNumber.Format(cost);
-        label.color = eco.Money >= cost ? new Color(0.6f, 1f, 0.6f) : new Color(1f, 0.7f, 0.7f);
+            : evoLine + "Lv " + Level + "  +" + BigNumber.Format(income) + "/s\nUpgrade " + BigNumber.Format(cost);
+        SetLabel(text, eco.Money >= cost ? new Color(0.6f, 1f, 0.6f) : new Color(1f, 0.7f, 0.7f));
     }
 }
